@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AccessGap — find where the signing stopped</title>
+<style>
+:root{--bg:#0b1220;--card:#131d31;--ink:#eef3fb;--mut:#9db0cc;--red:#ff5d5d;--teal:#2dd4bf;--amber:#fbbf24;--line:#26354f}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1020px;margin:auto;padding:28px 18px 70px}h1{font-size:clamp(30px,5vw,50px);line-height:1.05;margin:8px 0}
+h2{margin-top:38px}.tag{color:var(--teal);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px}
+.lede{font-size:19px;color:var(--mut);max-width:760px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+video{width:100%;border-radius:12px;background:#000}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat b{font-size:30px;display:block}.stat span{color:var(--mut);font-size:13px}
+.track{position:relative;height:34px;background:#0a0f1a;border-radius:8px;margin:6px 0 14px}
+.seg{position:absolute;top:5px;height:24px;border-radius:6px;min-width:4px;cursor:pointer;border:0}
+.speech{background:var(--amber)}.sign{background:var(--teal)}.flagseg{background:var(--red);box-shadow:0 0 0 2px #ff5d5d66}
+.lbl{font-size:13px;color:var(--mut);font-weight:700}.missing{border-left:5px solid var(--red);padding:4px 0 4px 16px;font-size:21px}
+button,input{font:inherit}button{background:var(--teal);border:0;border-radius:10px;padding:11px 18px;font-weight:800;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0a0f1a;color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.bad{color:var(--red);font-weight:800}.ok{color:var(--teal);font-weight:800}.mut{color:var(--mut)}code{color:var(--teal)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<p class="tag">AccessGap · IRIS 5</p>
+<h1>The interpreter was there.<br>Then the camera cut away.</h1>
+<p class="lede">Emergency broadcasts lose their signer all the time — cropped out, covered by a graphic, dropped in a rebroadcast. Nobody checks afterwards. AccessGap does: it lines up <b>what was said</b> against <b>what was signed</b>, and flags the exact seconds where speech continued and signing did not.</p>
+
+<section class="card" aria-label="Sample broadcast">
+<video id="v" controls preload="metadata" src="broadcast.mp4" aria-label="Simulated flood warning broadcast. The signer disappears at 10.5 seconds while the voice continues."></video>
+<p class="mut" id="prov"></p>
+<div class="stats" id="stats"></div>
+<h2>Two tracks, one broadcast</h2>
+<div class="lbl">SPEECH · Sign-Speak asr.1</div><div class="track" id="tSpeech"></div>
+<div class="lbl">SIGNING · Sign-Speak iris.5.gaze</div><div class="track" id="tSign"></div>
+<p class="mut">Click any block to jump the video there. Red = speech with no signing recognised nearby.</p>
+<div id="verdict" aria-live="polite"></div>
+</section>
+
+<section class="card"><h2 style="margin-top:0">Review queue</h2>
+<p class="mut">A flag means <b>a human should look here</b> — never a grade of an interpreter. Recognition can miss signing too, and interpreters lag speakers by design, so we allow a 3-second grace on both sides before anything is flagged.</p>
+<div id="queue"></div>
+<p><button class="ghost" id="dl">Download review queue (JSON)</button></p></section>
+
+<section class="card"><h2 style="margin-top:0">Check your own broadcast</h2>
+<p class="mut">Paste a direct https link to an mp4 with speech and a visible signer. We run both Sign-Speak endpoints server-side and align them here. Only upload video you have the right to analyse, with the consent of the people signing in it.</p>
+<label for="url">Video URL</label><input id="url" type="url" placeholder="https://…/briefing.mp4">
+<p><button id="go">Analyse</button> <span id="status" class="mut" aria-live="polite"></span></p></section>
+
+<h2>Why this, and not another translator</h2>
+<p>Translators help one conversation at a time. A missing interpreter in a flood warning fails every Deaf viewer at once — and it is invisible to the hearing team that produced it, because the audio sounds complete. AccessGap turns that invisible failure into a timestamp, a sentence, and a fixable ticket: re-cut the video, restore the signer inset, or re-issue the warning.</p>
+<p class="mut">Built on Sign-Speak <code>POST /v1/audio/transcriptions</code> + <code>POST /v1/sign/translations</code> (iris.5.gaze). The sample signer and voice were generated with the same API (<code>slg.3.md</code>, <code>tts.1</code>), so the demo needs no one's consent and fakes no results: the transcripts above are the API's real output, errors included — it heard "town hall" where the script said "community hall".</p>
+<p class="mut">Honest limits: one signer in frame, ASL only today, recognition misses become false flags (which is why flags go to a human), and a signer who is present but tiny may read as absent — arguably the right answer for a viewer too.</p>
+</main><script>
+const $=id=>document.getElementById(id);let DATA=null,FLAGS=[];
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor(s%10);
+function analyse(d){
+ const grace=3,sg=d.signing.segments.map(s=>[Math.max(0,s.start-grace),s.end+grace]);
+ let total=0,hit=0,flags=[];
+ for(const s of d.speech.segments){let h=0;for(const[c,e]of sg)h+=Math.max(0,Math.min(s.end,e)-Math.max(s.start,c));
+  h=Math.min(h,s.end-s.start);total+=s.end-s.start;hit+=h;
+  if(s.end-s.start>=2&&h/(s.end-s.start)<0.35)flags.push({...s,covered:+(h/(s.end-s.start)).toFixed(2)});}
+ const lags=[];for(const s of d.speech.segments){const n=d.signing.segments.map(x=>x.start).filter(x=>x>=s.start-1&&x-s.start<=10);if(n.length)lags.push(n[0]-s.start)}
+ lags.sort((a,b)=>a-b);
+ return{flags,coverage:total?hit/total:0,lag:lags.length?lags[Math.floor(lags.length/2)]:null}}
+function track(el,segs,dur,cls,flags=[]){el.innerHTML='';for(const s of segs){const b=document.createElement('button');
+ b.className='seg '+(flags.some(f=>f.start===s.start)?'flagseg':cls);b.style.left=(s.start/dur*100)+'%';b.style.width=((s.end-s.start)/dur*100)+'%';
+ b.title=fmt(s.start)+'  '+s.text;b.setAttribute('aria-label',b.title);b.onclick=()=>{$('v').currentTime=s.start;$('v').play()};el.append(b)}}
+function render(d){DATA=d;const r=analyse(d);FLAGS=r.flags;const dur=d.duration||Math.max(...d.speech.segments.map(s=>s.end),...d.signing.segments.map(s=>s.end));
+ $('stats').innerHTML=[[(r.coverage*100).toFixed(0)+'%','of speech had signing nearby'],[r.flags.length,'flagged gap'+(r.flags.length==1?'':'s')],
+ [r.lag==null?'—':r.lag.toFixed(1)+'s','median interpreter lag'],[d.signing.confidence?(d.signing.confidence*100).toFixed(0)+'%':'—','IRIS confidence']]
+ .map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+ track($('tSpeech'),d.speech.segments,dur,'speech',r.flags);track($('tSign'),d.signing.segments,dur,'sign');
+ $('verdict').innerHTML=r.flags.length?`<p class="bad">The sentence Deaf viewers never got:</p>`+r.flags.map(f=>`<p class="missing">“${f.text}”<br><span class="mut" style="font-size:14px">${fmt(f.start)} – ${fmt(f.end)} · spoken, not signed</span></p>`).join('')
+ :'<p class="ok">No gaps flagged. Signing tracked speech throughout.</p>';
+ $('queue').innerHTML='<table><tr><th>Time</th><th>Spoken</th><th>Signing nearby</th></tr>'+d.speech.segments.map(s=>{
+  const f=r.flags.some(x=>x.start===s.start);return`<tr><td>${fmt(s.start)}</td><td>${s.text}</td><td class="${f?'bad':'ok'}">${f?'NONE — review':'yes'}</td></tr>`}).join('')+'</table>'}
+fetch('sample.json').then(r=>r.json()).then(d=>{$('prov').textContent=d.provenance;render(d)});
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({flags:FLAGS,note:'Review cues, not a judgement of an interpreter.'},null,1)],{type:'application/json'}));a.download='accessgap-review-queue.json';a.click()};
+$('go').onclick=async()=>{const url=$('url').value.trim();if(!url.startsWith('https://')){$('status').textContent='Direct https mp4 link, please.';return}
+ $('status').textContent='Running asr.1 + iris.5.gaze… a minute or so.';$('go').disabled=true;
+ try{const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});const d=await r.json();
+  if(!r.ok)throw new Error(d.error||r.status);$('v').src=url;render(d);$('status').textContent='Done.';window.scrollTo({top:300,behavior:'smooth'})}
+ catch(e){$('status').textContent='Could not analyse: '+e.message}finally{$('go').disabled=false}};
+</script></body></html>

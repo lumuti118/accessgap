@@ -1,0 +1,99 @@
+{
+ "duration": 32,
+ "speech": {
+  "model": "asr.1",
+  "confidence": null,
+  "text": "Attention, this is a flood warning for the river district. Please listen carefully. Move to higher ground now do not drive through water on the road, Shelters are open at the community hall and the high school, bring medicine and identification.",
+  "usage": {
+   "input_seconds": 32.0
+  },
+  "segments": [
+   {
+    "start": 0.52,
+    "end": 4.197,
+    "text": "Attention, this is a flood warning for the river district. Please listen carefully."
+   },
+   {
+    "start": 11.152,
+    "end": 14.51,
+    "text": "Move to higher ground now do not drive through water on the road,"
+   },
+   {
+    "start": 22.131,
+    "end": 26.524,
+    "text": "Shelters are open at the community hall and the high school, bring medicine and identification."
+   }
+  ]
+ },
+ "signing": {
+  "model": "iris.5.gaze",
+  "confidence": 0.9137974732103245,
+  "text": "Attention: This is a flood warning for this area. Please listen carefully. Shelters are open at the town hall and the high school. Bring your medicine and identification.",
+  "usage": {
+   "input_seconds": 32.0
+  },
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 3.733,
+    "text": "Attention: This is a flood warning for this area."
+   },
+   {
+    "start": 4.033,
+    "end": 5.067,
+    "text": "Please listen carefully."
+   },
+   {
+    "start": 23.033,
+    "end": 26.867,
+    "text": "Shelters are open at the town hall and the high school."
+   },
+   {
+    "start": 27.167,
+    "end": 28.733,
+    "text": "Bring your medicine and identification."
+   }
+  ]
+ },
+ "original_signing": {
+  "model": "iris.5.gaze",
+  "confidence": 0.8037594354708664,
+  "text": "Attention: this is a flood warning for your area. Please listen carefully. Move to higher ground now. Do not drive through water on the road. Shelters are open at the town hall and the high school. Bring medicine and identification.",
+  "usage": {
+   "input_seconds": 28.6
+  },
+  "segments": [
+   {
+    "start": 0.3,
+    "end": 4.267,
+    "text": "Attention: this is a flood warning for your area."
+   },
+   {
+    "start": 4.567,
+    "end": 5.067,
+    "text": "Please listen carefully."
+   },
+   {
+    "start": 11.467,
+    "end": 13.567,
+    "text": "Move to higher ground now."
+   },
+   {
+    "start": 13.867,
+    "end": 16.233,
+    "text": "Do not drive through water on the road."
+   },
+   {
+    "start": 23.033,
+    "end": 26.867,
+    "text": "Shelters are open at the town hall and the high school."
+   },
+   {
+    "start": 27.167,
+    "end": 28.467,
+    "text": "Bring medicine and identification."
+   }
+  ]
+ },
+ "provenance": "Real Sign-Speak API output, 20 Dec 2026. Avatar generated with slg.3.md, voice tts.1, signer removed 10.5-18s to simulate a rebroadcast camera cut, then analysed with asr.1 + iris.5.gaze. No real person, no consent issue."
+}
