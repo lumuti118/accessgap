@@ -1,0 +1,1 @@
+{"buildCommand":"base64 -d broadcast.b64 > public/broadcast.mp4","outputDirectory":"public","rewrites":[{"source":"/","destination":"/index.html"}]}
