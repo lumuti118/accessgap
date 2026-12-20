@@ -23,7 +23,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px;borde
 <p class="lede">Emergency broadcasts lose their signer all the time — cropped out, covered by a graphic, dropped in a rebroadcast. Nobody checks afterwards. AccessGap does: it lines up <b>what was said</b> against <b>what was signed</b>, and flags the exact seconds where speech continued and signing did not.</p>
 
 <section class="card" aria-label="Sample broadcast">
-<video id="v" controls preload="metadata" src="broadcast.mp4" aria-label="Simulated flood warning broadcast. The signer disappears at 10.5 seconds while the voice continues."></video>
+<video id="v" controls preload="metadata" src="broadcast.mp4" aria-label="Simulated flood warning broadcast. The signer disappears at 10.5 seconds while the voice continues."><track kind="captions" src="broadcast.vtt" srclang="en" label="English captions" default></video>
 <p class="mut" id="prov"></p>
 <div class="stats" id="stats"></div>
 <h2>Two tracks, one broadcast</h2>
@@ -49,7 +49,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:9px;borde
 <p class="mut">Honest limits: one signer in frame, ASL only today, recognition misses become false flags (which is why flags go to a human), and a signer who is present but tiny may read as absent — arguably the right answer for a viewer too.</p>
 </main><script>
 const $=id=>document.getElementById(id);let DATA=null,FLAGS=[];
-const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor(s%10);
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+Math.floor((s%1)*10);
 function analyse(d){
  const grace=3,sg=d.signing.segments.map(s=>[Math.max(0,s.start-grace),s.end+grace]);
  let total=0,hit=0,flags=[];
